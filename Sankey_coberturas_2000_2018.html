@@ -1,0 +1,159 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sankey de coberturas 2000–2018</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: encabezado sobrio, barra de controles, lienzo amplio del Sankey con columnas 2000–2002 → 2018 */
+:root{
+  --bg:#f7f8f6; --surface:#ffffff; --fg:#26302b; --muted:#66716b; --line:#dfe4e0;
+  --accent:#5f9a83; --chip-a:#e9f1ec; --chip-b:#eef1f7;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151a18; --surface:#1c2320; --fg:#e4ebe7; --muted:#9aa7a0; --line:#2f3934;
+  --accent:#8cc5ad; --chip-a:#22302a; --chip-b:#232a35; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151a18; --surface:#1c2320; --fg:#e4ebe7; --muted:#9aa7a0; --line:#2f3934;
+  --accent:#8cc5ad; --chip-a:#22302a; --chip-b:#232a35; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 40px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(1.5rem,2.6vw,2.1rem);margin:0;text-wrap:balance;line-height:1.15}
+.sub{color:var(--muted);max-width:75ch;margin:0}
+.periods{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.period{display:inline-flex;align-items:baseline;gap:8px;padding:6px 14px;border-radius:999px;background:var(--chip-a);font-size:14px}
+.period.final{background:var(--chip-b)}
+.period b{font-family:var(--f-display);font-size:17px}
+.arrow{color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;font-size:14px}
+.controls label{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+select{font:inherit;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.stats{display:flex;gap:20px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.stats strong{color:var(--fg);font-weight:600}
+.chart-box{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+#sankey{min-width:980px;height:900px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.note{font-size:12.5px;color:var(--muted);max-width:90ch;margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Matriz de cambio de coberturas de la tierra · CORINE Land Cover</div>
+    <h1>Flujos principales de cambio de cobertura</h1>
+    <div class="periods" aria-label="Periodos comparados">
+      <span class="period"><span>Tiempo inicial</span><b>2000–2002</b></span>
+      <span class="arrow" aria-hidden="true">→</span>
+      <span class="period final"><span>Tiempo final</span><b>2018</b></span>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="controls">
+      <label for="thr">Flujo mínimo
+        <select id="thr">
+          <option value="100">≥ 100 ha</option>
+          <option value="250" selected>≥ 250 ha</option>
+          <option value="500">≥ 500 ha</option>
+          <option value="1000">≥ 1 000 ha</option>
+        </select>
+      </label>
+      <label for="keep"><input type="checkbox" id="keep" checked> Incluir permanencias (sin cambio)</label>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="chart-box"><div id="sankey" role="img" aria-label="Diagrama de Sankey de cambios de cobertura entre 2000–2002 y 2018"></div></div>
+
+  <div class="legend" aria-label="Grupos de cobertura">
+    <span><i style="background:rgba(236,160,176,.85)"></i>1 · Territorios artificializados</span>
+    <span><i style="background:rgba(246,206,128,.85)"></i>2 · Territorios agrícolas</span>
+    <span><i style="background:rgba(150,205,168,.85)"></i>3 · Bosques y áreas seminaturales</span>
+    <span><i style="background:rgba(152,192,232,.85)"></i>5 · Superficies de agua</span>
+    <span><i style="background:rgba(196,198,210,.85)"></i>Ninguno</span>
+  </div>
+  <p class="note">El ancho de cada banda es proporcional al área (ha). Columna izquierda: cobertura en el tiempo inicial (2000–2002); columna derecha: cobertura en el tiempo final (2018). Nombres y códigos tal como aparecen en la matriz. Pase el cursor sobre una banda para ver el área exacta.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<script>
+const D = {"init": [{"n": "Tejido urbano continuo", "c": "111"}, {"n": "Tejido urbano discontinuo", "c": "112"}, {"n": "Zonas industriales y comerciales", "c": "121"}, {"n": "Otros cultivos transitorios", "c": "211"}, {"n": "Caña de azúcar", "c": "221"}, {"n": "Pastos limpios", "c": "231"}, {"n": "Pastos enmalezados", "c": "233"}, {"n": "Mosaico de cultivos", "c": "241"}, {"n": "Mosaico de pastos y cultivos", "c": "242"}, {"n": "Mosaico de cultivos, pastos y espacios naturales", "c": "243"}, {"n": "Mosaico de pastos con espacios naturales", "c": "244"}, {"n": "Bosque denso alto de tierra firme", "c": "311"}, {"n": "Bosque fragmentado con vegetación secuandaria", "c": "313"}, {"n": "Plantación forestal", "c": "315"}, {"n": "Herbazal denso de tierra firme no arbolado", "c": "321"}, {"n": "Arbustal denso", "c": "322"}, {"n": "Vegetación secundaria alta", "c": "323"}, {"n": "Tierras desnudas y degradadas", "c": "333"}, {"n": "Ríos", "c": "511"}, {"n": "Lagunas, lagos y cienagas naturales", "c": "512"}, {"n": "Ninguno", "c": "99"}], "final": [{"n": "Tejido urbano continuo", "c": "111"}, {"n": "Tejido urbano discontinuo", "c": "112"}, {"n": "Zonas industriales y comerciales", "c": "121"}, {"n": "Zonas verdes urbanas", "c": "141"}, {"n": "Otros cultivos transitorios", "c": "211"}, {"n": "Caña de azúcar", "c": "221"}, {"n": "Pastos limpios", "c": "231"}, {"n": "Pastos arbolados", "c": "232"}, {"n": "Pastos enmalezados", "c": "233"}, {"n": "Mosaico de cultivos", "c": "241"}, {"n": "Mosaico de pastos y cultivos", "c": "242"}, {"n": "Mosaico de cultivos, pastos y espacios naturales", "c": "243"}, {"n": "Mosaico de pastos con espacios naturales", "c": "244"}, {"n": "Mosaico de cultivos con espacios naturales", "c": "245"}, {"n": "Bosque denso alto de tierra firme", "c": "311"}, {"n": "Bosque abierto alto de tierra firme", "c": "312"}, {"n": "Bosque fragmentado con vegetación secuandaria", "c": "313"}, {"n": "Bosque de galería y ripario", "c": "314"}, {"n": "Plantación forestal", "c": "315"}, {"n": "Herbazal denso de tierra firme no arbolado", "c": "321"}, {"n": "Arbustal denso", "c": "322"}, {"n": "Vegetación secundaria alta", "c": "323"}, {"n": "Tierras desnudas y degradadas", "c": "333"}, {"n": "Ríos", "c": "511"}, {"n": "Lagunas, lagos y cienagas naturales", "c": "512"}, {"n": "Ninguno", "c": "None"}], "flows": [[0, 0, 561.17], [0, 3, 5.85], [0, 5, 51.19], [0, 9, 0.8], [0, 10, 2.23], [0, 12, 0.1], [1, 0, 13.39], [1, 5, 1.62], [1, 6, 3.38], [2, 2, 53.54], [2, 5, 32.11], [3, 0, 4.48], [3, 6, 42.22], [3, 9, 218.25], [3, 10, 0.07], [3, 12, 42.49], [3, 21, 35.0], [4, 0, 181.48], [4, 1, 45.72], [4, 2, 85.95], [4, 4, 43.14], [4, 5, 28260.54], [4, 6, 99.61], [4, 7, 19.31], [4, 8, 92.7], [4, 10, 647.06], [4, 12, 28.9], [4, 16, 0.01], [4, 17, 317.66], [4, 23, 1.87], [5, 0, 4.36], [5, 1, 77.54], [5, 5, 908.05], [5, 6, 6982.06], [5, 7, 114.05], [5, 8, 1711.11], [5, 9, 104.97], [5, 10, 1311.41], [5, 11, 30.21], [5, 12, 2047.93], [5, 14, 345.08], [5, 15, 83.44], [5, 16, 417.45], [5, 17, 178.55], [5, 18, 4.89], [5, 19, 106.48], [5, 20, 307.07], [5, 21, 837.09], [5, 23, 0.36], [5, 25, 340.97], [6, 0, 14.72], [6, 5, 14.13], [6, 6, 744.53], [6, 7, 21.47], [6, 8, 544.02], [6, 10, 13.23], [6, 12, 1469.23], [6, 14, 7.11], [6, 16, 196.7], [6, 19, 42.75], [6, 20, 93.56], [6, 21, 151.72], [6, 25, 29.04], [7, 1, 16.68], [7, 5, 59.55], [7, 6, 17.38], [7, 8, 58.42], [7, 12, 3.82], [7, 16, 0.61], [8, 0, 160.45], [8, 1, 0.03], [8, 3, 27.48], [8, 5, 280.05], [8, 6, 78.72], [8, 7, 230.27], [8, 8, 31.94], [8, 10, 1362.04], [8, 11, 3.8], [8, 12, 24.68], [8, 17, 13.03], [8, 18, 0.86], [8, 19, 99.4], [8, 21, 36.42], [8, 23, 0.53], [9, 0, 78.91], [9, 1, 22.07], [9, 2, 9.02], [9, 5, 46.09], [9, 6, 513.71], [9, 8, 389.58], [9, 9, 25.75], [9, 10, 1645.22], [9, 11, 871.32], [9, 12, 279.11], [9, 13, 231.3], [9, 14, 163.13], [9, 16, 648.13], [9, 17, 12.85], [9, 18, 89.98], [9, 21, 874.12], [9, 25, 300.05], [10, 6, 1090.06], [10, 8, 375.38], [10, 10, 21.4], [10, 12, 721.77], [10, 14, 187.53], [10, 16, 567.65], [10, 18, 31.03], [10, 19, 56.9], [10, 20, 73.74], [10, 21, 560.08], [10, 25, 70.31], [11, 6, 511.78], [11, 8, 86.61], [11, 12, 212.64], [11, 14, 4869.35], [11, 15, 228.55], [11, 16, 877.16], [11, 19, 266.48], [11, 20, 1235.48], [11, 21, 356.33], [11, 22, 25.0], [11, 25, 359.93], [12, 6, 255.25], [12, 8, 82.1], [12, 10, 1.19], [12, 11, 2.68], [12, 12, 259.24], [12, 13, 0.79], [12, 14, 193.05], [12, 16, 1145.43], [12, 18, 46.97], [12, 19, 3.75], [12, 20, 23.13], [12, 21, 539.23], [12, 25, 349.85], [13, 6, 7.39], [13, 18, 58.34], [14, 6, 122.95], [14, 8, 72.99], [14, 10, 72.16], [14, 12, 179.69], [14, 14, 126.66], [14, 16, 26.54], [14, 19, 9662.86], [14, 20, 224.67], [14, 21, 174.19], [14, 24, 10.66], [15, 6, 101.83], [15, 8, 163.8], [15, 12, 197.83], [15, 14, 206.51], [15, 16, 103.98], [15, 19, 122.47], [15, 20, 4646.16], [15, 21, 27.68], [15, 24, 2.4], [16, 1, 1.25], [16, 6, 427.65], [16, 8, 171.98], [16, 10, 56.68], [16, 11, 0.39], [16, 12, 441.69], [16, 14, 387.05], [16, 15, 0.26], [16, 16, 301.68], [16, 17, 18.95], [16, 18, 107.86], [16, 19, 4.11], [16, 20, 109.6], [16, 21, 850.29], [16, 25, 101.32], [17, 6, 37.99], [17, 10, 0.01], [18, 5, 76.74], [18, 6, 1.69], [18, 8, 26.52], [18, 12, 23.54], [18, 17, 2.69], [18, 23, 21.88], [19, 19, 3.58], [19, 20, 9.49], [19, 24, 48.09], [20, 0, 5.89], [20, 6, 348.82], [20, 8, 130.91], [20, 10, 42.87], [20, 11, 10.07], [20, 12, 137.97], [20, 13, 50.72], [20, 14, 1332.87], [20, 15, 25.14], [20, 16, 387.74], [20, 17, 26.06], [20, 18, 135.98], [20, 19, 84.44], [20, 20, 126.81], [20, 21, 779.85], [20, 25, 372.9]], "total": 98085.22};
+const PAL = {
+ "111":[236,160,176],"112":[244,192,204],"121":[214,168,200],"141":[186,224,196],
+ "211":[250,224,156],"221":[246,206,128],"231":[236,226,150],"232":[214,224,160],"233":[240,212,170],
+ "241":[252,204,164],"242":[248,186,146],"243":[236,200,178],"244":[226,212,166],"245":[244,182,172],
+ "311":[132,196,156],"312":[160,212,172],"313":[176,214,164],"314":[146,206,196],"315":[178,196,146],
+ "321":[198,226,178],"322":[184,212,194],"323":[156,210,184],"333":[208,196,184],
+ "511":[152,192,232],"512":[178,206,240],"99":[196,198,210],"None":[196,198,210]
+};
+const rgba=(c,a)=>{const v=PAL[c]||[200,200,200];return `rgba(${v[0]},${v[1]},${v[2]},${a})`};
+const fmt=new Intl.NumberFormat('es-CO',{maximumFractionDigits:2,minimumFractionDigits:2});
+const fmt0=new Intl.NumberFormat('es-CO',{maximumFractionDigits:1});
+const lab=(o,sz)=>`${o.n} <span style="font-size:${sz}px">(${o.c})</span>`;
+
+function same(f){const a=D.init[f[0]].c,b=D.final[f[1]].c;return a===b||(a==='99'&&b==='None')}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+
+function draw(){
+  const thr=+document.getElementById('thr').value, keep=document.getElementById('keep').checked;
+  const sel=D.flows.filter(f=>f[2]>=thr && (keep || !same(f)));
+  const inIdx=new Map(), fiIdx=new Map(), nodes=[];
+  sel.forEach(([i,j])=>{
+    if(!inIdx.has(i)){inIdx.set(i,nodes.length);nodes.push({side:0,o:D.init[i]})}
+  });
+  sel.forEach(([i,j])=>{
+    if(!fiIdx.has(j)){fiIdx.set(j,nodes.length);nodes.push({side:1,o:D.final[j]})}
+  });
+  const narrow = window.innerWidth<700;
+  const big = narrow?11:12.5, small = narrow?8.5:9.5;
+  const fg=css('--fg'), muted=css('--muted');
+  const shown=sel.reduce((s,f)=>s+f[2],0);
+  const trace={
+    type:'sankey', orientation:'h', arrangement:'snap', valueformat:',.2f', valuesuffix:' ha',
+    node:{
+      pad:14, thickness:16, line:{color:'rgba(255,255,255,0.6)',width:0.6},
+      label:nodes.map(n=>lab(n.o,small)),
+      color:nodes.map(n=>rgba(n.o.c,.92)),
+      customdata:nodes.map(n=>(n.side?'2018':'2000–2002')),
+      hovertemplate:'<b>%{label}</b><br>%{customdata}<br>%{value:,.2f} ha<extra></extra>'
+    },
+    link:{
+      source:sel.map(f=>inIdx.get(f[0])), target:sel.map(f=>fiIdx.get(f[1])), value:sel.map(f=>f[2]),
+      color:sel.map(f=>rgba(D.init[f[0]].c,.38)),
+      customdata:sel.map(f=>[`${D.init[f[0]].n} (${D.init[f[0]].c})`,`${D.final[f[1]].n} (${D.final[f[1]].c})`]),
+      hovertemplate:'<b>%{customdata[0]}</b> → <b>%{customdata[1]}</b><br>%{value:,.2f} ha<extra></extra>'
+    },
+    textfont:{family:'Inter, system-ui, sans-serif',size:big,color:fg}
+  };
+  const pill=(x,anchor,t,s)=>({x,y:1.035,xref:'paper',yref:'paper',xanchor:anchor,yanchor:'bottom',showarrow:false,
+    text:`<span style="font-size:11px">${t}</span>  <b>${s}</b>`,font:{family:'Space Grotesk, Inter, sans-serif',size:15,color:fg},
+    bgcolor:anchor==='left'?css('--chip-a'):css('--chip-b'),borderpad:6});
+  const layout={
+    margin:{l:12,r:12,t:58,b:16}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    font:{family:'Inter, system-ui, sans-serif',color:fg},
+    hoverlabel:{font:{family:'Inter, sans-serif',size:12}},
+    annotations:[pill(0,'left','TIEMPO INICIAL','2000–2002'),pill(1,'right','TIEMPO FINAL','2018')]
+  };
+  Plotly.react('sankey',[trace],layout,{displaylogo:false,responsive:true,
+    modeBarButtonsToRemove:['select2d','lasso2d'],toImageButtonOptions:{filename:'sankey_coberturas_2000-2002_2018',scale:2}});
+  document.getElementById('stats').innerHTML=
+    `<span><strong>${sel.length}</strong> flujos</span>`+
+    `<span><strong>${fmt0.format(shown)}</strong> ha representadas</span>`+
+    `<span><strong>${fmt0.format(shown/D.total*100)} %</strong> del área total (${fmt0.format(D.total)} ha)</span>`;
+}
+document.getElementById('thr').addEventListener('change',draw);
+document.getElementById('keep').addEventListener('change',draw);
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw)}catch(e){}
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(draw,200)});
+draw();
+</script>
+
+</body></html>
